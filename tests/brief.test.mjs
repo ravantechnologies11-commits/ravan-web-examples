@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildBrief,safeFileName} from '../brief-builder/brief.mjs';
+const base={business:' Aster Studio ',category:'Business services',goal:'Request a quote',features:['Mobile-first layout','Enquiry form'],notes:'Illustrative concept'};
+test('forms a structured, trimmed brief',()=>{let s=buildBrief(base);assert.match(s,/Project: Aster Studio/);assert.match(s,/• Enquiry form/);assert.match(s,/Not a quotation or commitment/);assert.match(s,/Illustrative concept/)});
+test('required names, supported categories, and goals are enforced',()=>{for(const input of [{...base,business:' '},{...base,category:'Unknown'},{...base,goal:''}])assert.throws(()=>buildBrief(input),/required/)});
+test('features are deduplicated and unknown values ignored',()=>{let s=buildBrief({...base,features:['Enquiry form','Enquiry form','Unknown']});assert.equal(s.match(/• Enquiry form/g).length,1);assert.doesNotMatch(s,/Unknown/)});
+test('all features optional',()=>assert.match(buildBrief({...base,features:[]}),/To be confirmed/));
+test('filename is portable and safe',()=>{assert.equal(safeFileName(' Aster Studio '),'aster-studio-brief.txt');assert.equal(safeFileName('../..'),'website-brief.txt');assert.equal(safeFileName('தமிழ்'),'website-brief.txt')});
+test('user notes are text; no HTML evaluation',()=>assert.match(buildBrief({...base,notes:'<script>not executed</script>'}),/<script>not executed<\/script>/));
